@@ -6,7 +6,7 @@ seus itens e procura algo que queira receber. Quando duas pessoas gostam de
 itens uma da outra, o sistema registra uma combinacao e a troca pode ser
 concluida.
 
-Projeto academico (IFPE). Roda no proprio computador, com Flask e SQLite.
+Projeto academico pra ifpe, Roda no proprio computador, com Flask e SQLite.
 
 
 REQUISITOS
@@ -16,7 +16,7 @@ REQUISITOS
 - SQLite (ja vem com o Python)
 
 
-COMO RODAR
+COMO RODAR (no terminal, seja no vscode ou cmd, considerando que ja esta dentro da pasta certa)
 ----------
     python -m venv venv
     venv\Scripts\activate          (Windows; Linux/Mac: source venv/bin/activate)
