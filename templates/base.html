@@ -17,6 +17,7 @@
         <a href="{{ url_for('index') }}">Início</a>
         {% if usuario %}
           <a href="{{ url_for('match') }}">Descobrir</a>
+          <a href="{{ url_for('combinacoes') }}">Combinações</a>
           <a href="{{ url_for('meus_itens') }}">Meus itens</a>
           <a href="{{ url_for('perfil') }}">Meu perfil</a>
           <form method="post" action="{{ url_for('sair') }}" class="form-inline">

@@ -2,79 +2,67 @@
 {% block titulo %}Descobrir{% endblock %}
 
 {# ---------------------------------------------------------------------------
-   RASCUNHO DA PÁGINA DE MATCH
-   As cartas abaixo são DADOS DE EXEMPLO (lista "perfis").
-   No próximo módulo, esta lista vira uma consulta ao banco de dados:
-   itens de OUTRAS pessoas, com estado "disponivel".
-   "retribuiu": True simula que o dono também curtiu um item seu (→ É um match!).
+   PÁGINA DESCOBRIR (vitrine)
+   As cartas vêm do banco: a rota /match manda a lista "itens" (itens de OUTRAS
+   pessoas, disponíveis e ainda não avaliados). Cada carta guarda o id do item
+   em data-id; o match.js usa esse id para avisar o servidor da decisão.
    --------------------------------------------------------------------------- #}
-{% set perfis = [
-  {"id": 1, "titulo": "Item teste 1", "categoria": "Categoria teste", "conservacao": "Seminovo",
-   "dono": "Usuário teste", "local": "Cidade teste", "descricao": "Descrição de teste do item 1.",
-   "quer": ["Item A", "Item B"], "retribuiu": True},
-  {"id": 2, "titulo": "Item teste 2", "categoria": "Categoria teste", "conservacao": "Usado",
-   "dono": "Usuário teste", "local": "Cidade teste", "descricao": "Descrição de teste do item 2.",
-   "quer": ["Item C"], "retribuiu": False},
-  {"id": 3, "titulo": "Item teste 3", "categoria": "Categoria teste", "conservacao": "Com defeitos",
-   "dono": "Usuário teste", "local": "Cidade teste", "descricao": "Descrição de teste do item 3.",
-   "quer": ["Item D", "Item E"], "retribuiu": True}
-] %}
 
 {% block conteudo %}
 <div class="match">
   <div class="match-topo">
     <h1>Descobrir</h1>
-    <p class="match-contador" id="contador">{{ perfis|length }} itens para ver</p>
+    <p class="match-contador" id="contador">{{ itens|length }} itens para ver</p>
   </div>
-  <p class="rascunho-aviso">Rascunho: as cartas são exemplos. Em breve, itens reais de outras pessoas.</p>
 
-  {# 1) Escolher qual item MEU eu ofereço (esses são itens reais do banco) #}
-  <div class="oferta campo">
-    <label for="oferta">Oferecer meu item:</label>
-    <select id="oferta">
-      <option value="">Escolha um item seu…</option>
-      <option value="teste">testeitem (exemplo)</option>
-      {% for i in meus_itens %}<option value="{{ i.id }}">{{ i.titulo }}</option>{% endfor %}
+  {# Filtro por categoria: envia /match?categoria=ID (GET, não precisa de JavaScript) #}
+  <form method="get" action="{{ url_for('match') }}" class="filtro">
+    <label for="categoria">Categoria</label>
+    <select id="categoria" name="categoria">
+      <option value="">Todas</option>
+      {% for c in categorias %}
+      <option value="{{ c.id }}" {% if categoria == c.id %}selected{% endif %}>{{ c.nome }}</option>
+      {% endfor %}
     </select>
-    <p class="ajuda">Seus itens reais aparecem aqui. <a href="{{ url_for('novo_item') }}">Anunciar um item</a></p>
-  </div>
+    <button type="submit" class="botao botao-sec botao-peq">Filtrar</button>
+  </form>
 
-  {# 2) A pilha de cartas #}
-  <div class="baralho" id="baralho">
+  {# A pilha de cartas. data-csrf e data-url são lidos pelo match.js #}
+  <div class="baralho" id="baralho" data-csrf="{{ csrf_token() }}" data-url="{{ url_for('avaliar') }}">
     <div class="baralho-vazio" id="vazio">
-      <h2>Você viu tudo por agora</h2>
-      <p>Volte mais tarde para ver itens novos.</p>
-      <button type="button" class="botao botao-sec" id="reiniciar">Ver de novo</button>
+      <h2>Nada para ver por agora</h2>
+      <p>Não há itens novos de outras pessoas{% if categoria %} nesta categoria{% endif %}.</p>
+      <a class="botao botao-sec" href="{{ url_for('match') }}">Atualizar</a>
     </div>
 
-    {% for p in perfis %}
-    <article class="carta" data-titulo="{{ p.titulo }}" data-dono="{{ p.dono }}"
-             data-retribuiu="{{ 'sim' if p.retribuiu else 'nao' }}">
+    {% for item in itens %}
+    <article class="carta" data-id="{{ item.id }}" data-titulo="{{ item.titulo }}" data-dono="{{ item.dono_nome }}">
       <div class="carta-foto tom-{{ loop.index0 % 4 + 1 }}">
-        {# Quando houver foto real: <img src="..." alt="Foto de {{ p.titulo }}"> #}
-        <span aria-hidden="true">Foto do item</span>
+        {% if item.foto %}
+          <img src="{{ url_for('static', filename='uploads/' ~ item.foto) }}" alt="Foto de {{ item.titulo }}">
+        {% else %}
+          <span aria-hidden="true">Sem foto</span>
+        {% endif %}
         <div class="carta-chips">
-          <span class="chip">{{ p.categoria }}</span>
-          <span class="chip {{ 'chip-defeito' if p.conservacao == 'Com defeitos' }}">{{ p.conservacao }}</span>
+          <span class="chip">{{ item.categoria_nome }}</span>
+          <span class="chip {{ 'chip-defeito' if item.conservacao == 'Com defeitos' }}">{{ item.conservacao }}</span>
         </div>
         <span class="selo selo-troco" aria-hidden="true">TROCO!</span>
         <span class="selo selo-passo" aria-hidden="true">PASSO</span>
       </div>
       <div class="carta-corpo">
-        <h2>{{ p.titulo }}</h2>
-        <p class="carta-dono">{{ p.dono }} · {{ p.local }}</p>
-        <p class="carta-desc">{{ p.descricao }}</p>
-        <p class="quer">Aceita em troca</p>
-        <ul class="quer-lista">{% for q in p.quer %}<li>{{ q }}</li>{% endfor %}</ul>
+        <h2>{{ item.titulo }}</h2>
+        <p class="carta-dono">{{ item.dono_nome }}{% if item.dono_local %} · {{ item.dono_local }}{% endif %}</p>
+        {% if item.descricao %}<p class="carta-desc">{{ item.descricao }}</p>{% endif %}
       </div>
     </article>
     {% endfor %}
   </div>
 
-  {# 3) Botões (funcionam igual ao arrastar; servem para teclado e leitor de tela) #}
+  {# Botões (fazem o mesmo que arrastar; servem para teclado e leitor de tela) #}
   <div class="match-botoes">
-    <button type="button" class="btn-redondo" id="btn-passar" >Passar</button>
-    <button type="button" class="btn-redondo btn-curtir" id="btn-curtir" >Quero trocar</button>
+    <button type="button" class="btn-redondo" id="btn-passar">Passar</button>
+    <button type="button" class="btn-redondo btn-curtir" id="btn-curtir">Quero trocar</button>
   </div>
   <p class="match-status" id="status-match" role="status" aria-live="polite"></p>
   <p class="match-dica">Arraste a carta para a direita (quero trocar) ou para a esquerda (passar), ou use as setas do teclado.</p>
@@ -94,7 +82,7 @@
     </div>
     <div class="acoes">
       <button type="button" class="botao" id="match-fechar">Continuar descobrindo</button>
-      <button type="button" class="botao botao-sec" disabled>Combinar troca (em breve)</button>
+      <a class="botao botao-sec" href="{{ url_for('combinacoes') }}">Ver minhas combinações</a>
     </div>
   </div>
 </dialog>

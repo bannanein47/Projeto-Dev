@@ -205,9 +205,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--roxo);outline:none;bo
 .match-topo{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.4rem;margin:.4rem 0 .8rem}
 .match-topo h1{margin:0}
 .match-contador{margin:0;color:var(--fraco);font-weight:700;font-size:.9rem}
-.oferta{margin-bottom:.6rem}
-.oferta label{display:block;margin-bottom:.25rem;font-weight:800;font-size:.9rem}
-.oferta .ajuda a{font-weight:800}
+/* filtro por categoria: rótulo em cima; seletor e botão lado a lado */
+.filtro{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;margin-bottom:.4rem}
+.filtro label{flex:0 0 100%;font-weight:800;font-size:.9rem}
+.filtro select{flex:1;min-width:0}
 
 /* altura acompanha a tela: os botões ♥/✕ ficam sempre visíveis sem rolar */
 .baralho{position:relative;height:clamp(400px,calc(100vh - 420px),540px);margin:.8rem 0 1rem}
@@ -243,9 +244,6 @@ input:focus,textarea:focus,select:focus{border-color:var(--roxo);outline:none;bo
 .carta-dono{display:flex;align-items:center;gap:.5rem;margin:0;color:var(--fraco);font-size:.9rem;font-weight:700}
 .mini-avatar{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lilas-100);color:var(--roxo);font-weight:800;font-size:.85rem}
 .carta-desc{margin:0;font-size:.95rem}
-.quer{margin:auto 0 0;font-size:.82rem;font-weight:800;color:var(--roxo-escuro)}
-.quer-lista{display:flex;flex-wrap:wrap;gap:.35rem;margin:.25rem 0 0;padding:0;list-style:none}
-.quer-lista li{padding:.15rem .65rem;border:2px solid var(--lilas-200);border-radius:999px;font-size:.82rem;font-weight:700;color:var(--roxo)}
 
 /* selos que aparecem enquanto a carta é arrastada */
 .selo{position:absolute;top:1.2rem;padding:.2rem .8rem;border:4px solid;border-radius:12px;background:rgb(255 255 255/85%);
@@ -261,7 +259,6 @@ input:focus,textarea:focus,select:focus{border-color:var(--roxo);outline:none;bo
 .btn-redondo[disabled]{opacity:.4;cursor:not-allowed}
 .match-dica{margin:.8rem 0 0;text-align:center;color:var(--fraco);font-size:.85rem}
 .match-status{min-height:1.5rem;margin:.5rem 0 0;text-align:center;font-weight:700;color:var(--roxo-escuro)}
-.rascunho-aviso{margin:0 0 .6rem;padding:.35rem .8rem;border-radius:12px;background:var(--lilas-50);color:var(--roxo-escuro);font-size:.8rem;font-weight:700}
 
 /* janela "É um match!" */
 .dialogo-match{width:min(92vw,420px);padding:0;border:0;border-radius:28px;overflow:hidden;color:var(--tinta);box-shadow:0 30px 80px rgb(31 36 51/40%)}

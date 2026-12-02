@@ -10,7 +10,7 @@
     <h3>{{ item.titulo }}</h3>
     <p class="fraco item-meta">{{ item.conservacao }} · {{ 'Disponível' if item.estado == 'disponivel' else 'Já trocado' }}</p>
     {% if item.descricao %}<p class="item-desc">{{ item.descricao }}</p>{% endif %}
-    {% if gerenciar %}
+    {% if gerenciar and item.estado == 'disponivel' %}
     <div class="acoes">
       <a class="botao botao-sec botao-peq" href="{{ url_for('editar_item', item_id=item.id) }}">Editar</a>
       <form method="post" action="{{ url_for('remover_item', item_id=item.id) }}" class="form-inline"

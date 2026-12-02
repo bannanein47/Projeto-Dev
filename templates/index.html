@@ -2,9 +2,9 @@
 {% block titulo %}Início{% endblock %}
 {% block conteudo %}
 <section class="heroi">
-  <span class="etiqueta">Módulos 1 e 2 · Usuários e itens</span>
+  <span class="etiqueta">Usuários, itens e trocas</span>
   <h1>Troque o que você não usa por algo que você quer.</h1>
-  <p class="lead">Crie sua conta, anuncie o que você não usa mais e, nas próximas entregas, descubra itens de outras pessoas para trocar.</p>
+  <p class="lead">Crie sua conta, anuncie o que você não usa mais e descubra itens de outras pessoas para trocar.</p>
   <div class="acoes">
     {% if usuario %}
       <a class="botao" href="{{ url_for('match') }}">Descobrir trocas</a>
@@ -36,6 +36,15 @@
     <li>Anunciar um item com título, categoria, conservação, descrição e foto</li>
     <li>Editar e remover — somente o dono do item pode fazer isso</li>
     <li>Lista “Meus itens”, também resumida no perfil</li>
+  </ul>
+</section>
+<section class="cartao" aria-labelledby="t-troca">
+  <h2 id="t-troca">O que a vitrine e as combinações já fazem</h2>
+  <ul class="checklist">
+    <li>Vitrine com itens de outras pessoas e filtro por categoria</li>
+    <li>Gostei / não gostei, salvos no banco (sem avaliar duas vezes)</li>
+    <li>Combinação quando os dois lados gostam de um item um do outro</li>
+    <li>Marcar a troca como concluída: os itens saem da vitrine</li>
   </ul>
 </section>
 {% endblock %}

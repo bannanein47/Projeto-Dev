@@ -16,7 +16,7 @@ from email.message import EmailMessage
 from functools import wraps
 from urllib.parse import urlparse
 
-from flask import (Flask, Response, abort, flash, g, redirect, render_template,
+from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template,
                    request, session, url_for)
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -401,13 +401,80 @@ def registrar_rotas(app):
     def index():
         return render_template("index.html")
 
-    # ---------------------------------------------- match (rascunho do front-end)
+    # ------------------------------------------------ match (vitrine e avaliações)
     @app.route("/match")
     @login_required
     def match():
-        # Por enquanto as cartas são dados de exemplo dentro do template.
-        # Só enviamos os itens de quem está logado, para escolher o que oferecer.
-        return render_template("match.html", meus_itens=models.listar_itens_do_usuario(g.user["id"]))
+        # filtro por categoria: vem na URL (/match?categoria=3). Se não for número, ignora.
+        categoria_txt = request.args.get("categoria", "")
+        categoria = int(categoria_txt) if categoria_txt.isdigit() else None
+        itens = models.listar_vitrine(g.user["id"], categoria)
+        return render_template("match.html", itens=itens, categorias=models.listar_categorias(),
+                               categoria=categoria)
+
+    def criar_combinacao_se_houver(item_curtido):
+        """Chamada depois de um 'gostei'. Para cada item meu que o dono do item curtido
+        também curtiu, cria uma combinação entre os DOIS itens (se o par ainda não tiver).
+        Devolve os dados da primeira combinação criada (para a janela 'É um match!')
+        ou None se não houve nenhuma."""
+        primeira = None
+        meus = models.itens_meus_que_o_dono_curtiu(g.user["id"], item_curtido["user_id"])
+        for meu in meus:
+            if models.buscar_combinacao_do_par(meu["id"], item_curtido["id"]) is None:
+                match_id = models.criar_combinacao(meu["id"], item_curtido["id"])
+                if primeira is None:
+                    dono = models.buscar_por_id(item_curtido["user_id"])
+                    primeira = {"id": match_id, "dono": dono["nome"],
+                                "meu_item": meu["titulo"], "item": item_curtido["titulo"]}
+        return primeira
+
+    @app.route("/avaliar", methods=["POST"])
+    @login_required
+    def avaliar():
+        # 1) ler e conferir o que o navegador mandou
+        item_txt = request.form.get("item_id", "")
+        acao = request.form.get("acao", "")
+        if acao not in ("gostei", "nao_gostei") or not item_txt.isdigit():
+            return jsonify(ok=False, erro="Pedido inválido."), 400
+        item = models.buscar_item(int(item_txt))
+        if item is None or item["estado"] != "disponivel":
+            return jsonify(ok=False, erro="Este item não está mais disponível."), 404
+        if item["user_id"] == g.user["id"]:
+            return jsonify(ok=False, erro="Você não pode avaliar o seu próprio item."), 403
+
+        # 2) salvar a decisão (devolve False se já tinha avaliado este item)
+        if not models.salvar_avaliacao(g.user["id"], item["id"], acao):
+            return jsonify(ok=False, erro="Você já avaliou este item. Recarregue a página."), 409
+
+        # 3) só um 'gostei' pode criar combinação
+        combinacao = None
+        if acao == "gostei":
+            combinacao = criar_combinacao_se_houver(item)
+        return jsonify(ok=True, combinacao=combinacao)
+
+    # ------------------------------------------------------------ combinações
+    @app.route("/combinacoes")
+    @login_required
+    def combinacoes():
+        return render_template("combinacoes.html",
+                               combinacoes=models.listar_combinacoes_do_usuario(g.user["id"]))
+
+    @app.route("/combinacoes/<int:match_id>/concluir", methods=["POST"])
+    @login_required
+    def concluir_troca(match_id):
+        m = models.buscar_combinacao_por_id(match_id)
+        if m is None:
+            abort(404)
+        if g.user["id"] not in (m["a_dono"], m["b_dono"]):
+            abort(403)                      # só os dois participantes mexem na combinação
+        if m["estado"] == "concluido":
+            flash("Esta troca já foi concluída.", "info")
+        elif m["a_estado"] != "disponivel" or m["b_estado"] != "disponivel":
+            flash("Um dos itens já foi trocado em outra combinação.", "erro")
+        else:
+            models.concluir_combinacao(match_id, m["item_a_id"], m["item_b_id"])
+            flash("Troca concluída! Os dois itens saíram da vitrine.", "sucesso")
+        return redirect(url_for("combinacoes"))
 
     # ------------------------------------------------------------- CAPTCHA
     @app.route("/captcha.svg")
@@ -677,6 +744,9 @@ def registrar_rotas(app):
     @login_required
     def editar_item(item_id):
         item = item_do_dono(item_id)
+        if item["estado"] == "trocado":
+            flash("Um item já trocado não pode ser alterado.", "erro")
+            return redirect(url_for("meus_itens"))
         if request.method == "GET":
             return tela_item(item, {
                 "titulo": item["titulo"], "descricao": item["descricao"] or "",
@@ -709,6 +779,9 @@ def registrar_rotas(app):
     @login_required
     def remover_item(item_id):
         item = item_do_dono(item_id)
+        if item["estado"] == "trocado":
+            flash("Um item já trocado não pode ser removido.", "erro")
+            return redirect(url_for("meus_itens"))
         apagar_foto(item["foto"])
         models.remover_item(item_id)
         flash("Item removido.", "sucesso")

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Minhas combinações{% endblock %}
+{% block conteudo %}
+<section class="cabecalho-lista">
+  <div>
+    <h1>Minhas combinações</h1>
+    <p class="fraco">Trocas em que os dois lados gostaram de um item um do outro.</p>
+  </div>
+</section>
+
+{% if combinacoes %}
+<div class="grade-itens">
+  {% for c in combinacoes %}
+  <article class="item">
+    <div class="item-corpo">
+      <span class="etiqueta etiqueta-sm">{{ 'Troca ativa' if c.estado == 'ativo' else 'Troca concluída' }}</span>
+      <h3>{{ c.meu_titulo }} ⇄ {{ c.outro_titulo }}</h3>
+      <p class="fraco item-meta">Seu item: {{ c.meu_titulo }}<br>Item de {{ c.outro_dono }}: {{ c.outro_titulo }}</p>
+      <p class="fraco item-meta">Combinação criada em {{ c.criado_em|data }}</p>
+
+      {% if c.estado == 'ativo' %}
+        {% if c.meu_estado == 'disponivel' and c.outro_estado == 'disponivel' %}
+        <div class="acoes">
+          <form method="post" action="{{ url_for('concluir_troca', match_id=c.id) }}" class="form-inline"
+                data-confirma-envio="Marcar esta troca como concluída? Os dois itens saem da vitrine.">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="botao botao-peq">Marcar como trocado</button>
+          </form>
+        </div>
+        {% else %}
+        <p class="fraco item-meta">Um dos itens já foi trocado em outra combinação.</p>
+        {% endif %}
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="cartao centro">
+  <h2>Nenhuma combinação ainda</h2>
+  <p class="fraco">Quando você e outra pessoa gostarem de itens um do outro, a combinação aparece aqui.</p>
+  <a class="botao" href="{{ url_for('match') }}">Descobrir itens</a>
+</section>
+{% endif %}
+{% endblock %}
